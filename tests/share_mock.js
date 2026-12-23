@@ -1,0 +1,51 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const script=fs.readFileSync(__dirname+'/../desktop/webshare.js','utf8');
+const code='1234',key='1Abcd123456',user='12345678901';
+let calls=[],replies=[];
+const context={location:{origin:'https://pan.baidu.com',pathname:'/share/init'},window:{yunData:{shareid:'11223344',share_uk:'23456789'}},document:{scripts:[],title:'百度网盘 请输入提取码'},URL,URLSearchParams,AbortSignal,fetch:async (url,opts)=>{
+ assert.equal(url.origin,'https://pan.baidu.com');
+ assert.equal(opts.mode,'same-origin');
+ assert.equal(opts.redirect,'error');
+ calls.push({url,opts});
+ const data=replies.shift();
+ assert(data,'unexpected request');
+ return {ok:true,text:async()=>typeof data==='string'?data:JSON.stringify(data)};
+}};
+const call=vm.runInNewContext('('+script+')',context);
+const auth={errno:0,result:{uk:user,bdstoken:'fake-local-test-value'}};
+const share={share:'11223344',owner:'23456789',key,page:1,dir:'',code,verify:true};
+const file='9007199254740993';
+const save={action:'save',user,ids:[file,'23'],path:'/归档 & 资料',...share};
+(async()=>{
+ const root={...share,action:'list'};
+ assert((await call({...root,code:''})).error.includes('提取码'));assert.equal(calls.length,0);
+ context.document.body={innerText:'此链接分享内容可能因为涉及侵权等信息，无法访问！'};
+ replies.push({errno:-21});assert((await call({...root,verify:false})).error.includes('内容受限'));
+ context.document.body={innerText:''};
+ replies.push({errno:-21});assert((await call({...root,verify:false})).error.includes('访问条件'));
+ replies.push({errno:-9});assert((await call(root)).error.includes('提取码'));
+ replies.push({errno:-62});assert((await call(root)).verify);
+ replies.push({errno:0},'{"errno":0,"share_id":11223344,"uk":23456789,"list":[{"fs_id":9007199254740993,"path":"/图","server_filename":"图","isdir":1}]}');
+ const result=await call(root);assert.equal(result.list[0].id,file);assert.equal(calls.at(-1).url.searchParams.get('shorturl'),key.slice(1));
+ assert.equal(calls.at(-2).opts.body.get('pwd'),code);
+ replies.push({errno:0,list:[]});await call({...root,dir:'/图',page:2,verify:false});
+ assert.equal(calls.at(-1).url.searchParams.get('dir'),'/图');
+ assert.equal(calls.at(-1).url.searchParams.get('page'),'2');
+ replies.push({errno:-6});assert((await call(save)).login);
+ replies.push(auth);assert.equal(JSON.stringify(await call({action:'account',user})),'{"matched":true}');
+ replies.push(auth);assert((await call({...save,user:'123'})).error.includes('账号'));
+ assert(!calls.some(c=>c.url.pathname==='/share/transfer'));
+ replies.push(auth,{errno:12,info:[{errno:-30}]});assert((await call(save)).error.includes('同名'));
+ replies.push(auth,{errno:0,task_id:0});assert.equal((await call(save)).task,'0');
+ assert.equal(calls.at(-1).opts.body.get('path'),save.path);
+ assert.equal(calls.at(-1).opts.body.get('fsidlist'),'[9007199254740993,23]');
+ replies.push(auth,'{"errno":0,"task_id":9007199254740995}');
+ const res=await call(save);assert.equal(res.task,'9007199254740995');assert(!JSON.stringify(res).includes('fake-local'));
+ for(const status of ['running','success','failed']){
+  replies.push(auth,{errno:0,status});
+  const r=await call({...save,action:'poll',task:res.task});
+  if(status==='failed')assert(r.error);else assert.equal(r.done,status==='success');
+ }
+ context.location.origin='https://other.invalid';assert((await call(save)).error);
+ assert.equal(replies.length,0);console.log('PASS isolated share requests, codes, account check, paging, precision, conflicts, sync and async results');
+})().catch(e=>{console.error(e);process.exitCode=1});

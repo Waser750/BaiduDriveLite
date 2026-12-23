@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baidu Drive Lite</title>
+<link rel="stylesheet" href="app.css">
+<script defer src="app.js"></script>
+<script defer src="share.js"></script>
+</head>
+<body>
+<section id="login">
+  <article>
+    <div class="intro">
+      <div class="brand"><img src="logo.png" alt="">Baidu Drive <em>Lite</em></div>
+      <h1>我的网盘</h1>
+      <p>文件随手存，随时取。</p>
+      <svg viewBox="0 0 370 220" aria-hidden="true">
+        <defs><linearGradient id="cover" x2=".3" y2="1"><stop stop-color="#679fff"/><stop offset="1" stop-color="#2260ec"/></linearGradient></defs>
+        <ellipse cx="172" cy="187" rx="124" ry="12" fill="#c9ddff"/>
+        <path fill="#a0c6ff" d="M81 15h71q9 0 17 12l7 10h90q14 0 11 17l-17 115H66L59 35q-1-20 22-20"/>
+        <g transform="rotate(9 180 93)"><rect x="98" y="25" width="154" height="132" rx="12" fill="white"/><path d="M120 47h61m-61 14h100" stroke="#d8e6ff" stroke-width="6" stroke-linecap="round"/></g>
+        <path d="M53 71h187q14 0 17 15l10 79q2 19-18 19H86q-17 0-20-17L41 89Q37 71 53 71" fill="url(#cover)"/>
+        <path d="M135 145a16 16 0 0 1-2-32 23 23 0 0 1 44 3 15 15 0 0 1-1 29z" fill="#fff"/>
+        <path fill="#81afff" d="M298 71l5 13 13 5-13 5-5 13-5-13-13-5 13-5zM22 122l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+      </svg>
+    </div>
+    <div class="auth"><h2>登录百度网盘</h2><p>使用个人应用，通过百度官网授权。</p><form id="loginForm" autocomplete="off"><label>AppKey<input id="key" type="password" autocomplete="off" required placeholder="个人应用的 AppKey"></label><label>SecretKey<input id="secret" type="password" autocomplete="new-password" required placeholder="个人应用的 SecretKey"></label><button id="connect" class="primary">在 Chrome 中授权</button></form><div id="hint" role="status"></div><button id="reconnect" hidden class="text">重试连接</button></div>
+  </article>
+</section>
+<div id="shell" hidden>
+ <aside>
+  <div class="brand"><img src="logo.png" alt="">Baidu Drive <em>Lite</em></div>
+  <nav id="nav"></nav>
+  <div class="spacer"></div>
+  <div id="quota"></div>
+  <button id="account"><strong id="avatar"></strong><span class="cut"><b id="nickname" class="cut"></b><small id="tier"></small></span></button>
+ </aside>
+ <main>
+  <header><h2 id="heading"></h2><span class="spacer"></span>
+   <label id="search"><input id="query" type="search" placeholder="搜索全部文件" aria-label="搜索全部文件"></label>
+   <button id="refresh" title="刷新 (F5)"></button>
+   <button id="settings" title="设置"></button>
+  </header>
+  <div id="tools"></div><div id="crumbs"></div><div id="cols"></div>
+  <section id="list"></section><footer id="foot"></footer>
+ </main>
+</div>
+<dialog id="box"><div class="title"><h3></h3><button id="close" title="关闭"></button></div><div id="body"></div><div id="error" role="alert"></div><div id="buttons"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
