@@ -13,6 +13,9 @@ function call(method,params={}){
  });
 }
 const paths={
+ globe:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z',
+ direct:'M5 8h14l-4-4M19 16H5l4 4',
+ smart:'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z',
  system:'M3 4h18v13H3zM8 21h8m-4-4v4',
  light:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
  dark:'M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z',
@@ -98,9 +101,23 @@ function actions(label,fn,cancel='取消',cls='primary'){
 function confirmOp(title,body,label,fn,danger=false){
  modal(title,el('p','',body));actions(label,fn,'取消',danger?'danger soft':'primary');
 }
-function line(a,b){const n=el('div','pair');n.append(typeof a==='string'?el('span','',a):a,typeof b==='string'?el('span','sub',b):b);return n}
-function select(options,value){
- const s=el('select');options.forEach((label,i)=>s.add(new Option(label,i)));s.value=value;return s;
+function line(a,b){
+ if(b instanceof HTMLSelectElement&&typeof a==='string')b.setAttribute('aria-label',a);
+ const n=el('div','pair');n.append(typeof a==='string'?el('span','',a):a,typeof b==='string'?el('span','sub',b):b);return n}
+function select(options,value,glyphs){
+ const s=el('select','pref-select');
+ const rich=glyphs&&'HTMLSelectedContentElement' in window&&CSS.supports('appearance','base-select');
+ if(rich){
+  const face=el('button');face.type='button';
+  face.append(el('selectedcontent'));s.append(face);
+ }
+ options.forEach((text,i)=>{
+  const opt=new Option(text,i);
+  if(rich)opt.prepend(icon(glyphs[i]));
+  s.add(opt);
+ });
+ s.value=value;
+ return s;
 }
 const home={fid:'/',name:'全部文件',dir:true}, views={files:'我的文件',transfers:'传输记录'};
 let account=null,prefs={},view='files',trail=[home],rows=[],chosen=new Set(),page=1,keyword='',sort='updated_at:desc',request=0,loginId=0;
@@ -173,7 +190,7 @@ function preferences(){
  const themes=themePicker();
  let dir=prefs.downloadDir;
  const lanes=[1,2,4,8],output=el('p','',dir),seg=select(lanes.map(n=>n+' 路'),lanes.indexOf(prefs.downloadSegments));
- const route=select(['跟随系统代理','直连 · 系统解析','公网 IPv4','智能选路'],prefs.cdnFamily===6?3:prefs.cdnFamily===4?2:prefs.directDownload?1:0);
+ const route=select(['跟随系统代理','直连 · 系统解析','公网 IPv4','智能选路'],prefs.cdnFamily===6?3:prefs.cdnFamily===4?2:prefs.directDownload?1:0,['system','direct','globe','smart']);
  const hint=el('p','');
  route.onchange=()=>{hint.textContent=[
   '网盘请求遵循系统代理和例外规则，下载可能消耗代理流量。',

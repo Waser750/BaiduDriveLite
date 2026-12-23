@@ -6,6 +6,8 @@ Windows 上的轻量网盘客户端，支持文件管理、文件夹上传下载
 
 **[下载 Windows x64 版](https://github.com/Waser750/BaiduDriveLite/releases/latest)** · [配置授权](#首次授权) · [夸克网盘纯净版](https://github.com/Waser750/QuarkDriveLite)
 
+<img src="docs/settings.png" width="532" alt="设置页的网络模式选项，展示当前选项与可用线路。示例数据。">
+
 ## 运行环境
 
 - Windows 10 / 11 x64、[.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0) 和 [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
@@ -48,7 +50,7 @@ Windows 上的轻量网盘客户端，支持文件管理、文件夹上传下载
 node tests/share_mock.js
 ```
 
-输出目录为 `BaiduDriveLite-0.1.6`。离线测试使用模拟服务和本地生成的样本，无需输入网盘凭据。
+输出目录为 `BaiduDriveLite-0.1.7`。离线测试使用模拟服务和本地生成的样本，无需输入网盘凭据。
 
 ## 许可
 

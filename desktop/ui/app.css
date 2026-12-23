@@ -101,3 +101,55 @@ textarea,input[type=text]{width:100%}.pair{display:flex;gap:12px;align-items:cen
 @media(max-height:670px){header{height:70px}#crumbs{height:45px}.row{height:47px}footer{height:39px}}
 .task .sub{width:auto;min-width:85px}.auth{padding:28px}.auth form,.auth label{display:grid;gap:6px;width:100%;text-align:left;font-size:13px}.auth form{gap:14px}.auth input{min-width:0;padding:9px 11px;background:var(--input);border:1px solid var(--border);border-radius:8px;outline-color:#568cf3}.auth .primary{height:40px;margin-top:3px}.auth #hint{font-size:12px;line-height:1.6}.auth h2{font-size:23px}#quota{overflow-wrap:anywhere}#tools button{flex:none}.brand img{border-radius:7px}.task small{user-select:text}.intro svg{max-height:48%}#tools{overflow-x:auto;scrollbar-width:thin}dialog .scroll .cut{flex:1;text-align:left}
 input.shareCode{width:106px;letter-spacing:2px}.shareDest{max-width:78%;min-width:0}.shareDest span:last-child,.shareList small{flex:none}.shareList .flex{gap:5px}.shareList button{min-width:0;text-align:left}.shareList[aria-busy]{opacity:.6;pointer-events:none}
+
+/* Native keyboard, focus management and viewport-aware placement in WebView2. */
+dialog:has(.themes){scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+select.pref-select{
+ width:174px;max-width:55%;height:36px;padding:0 12px;border-radius:10px;
+ background:var(--bg);border:1px solid var(--line);color:var(--ink);
+ font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;user-select:none;
+ transition:background .14s,border-color .14s,box-shadow .14s;
+}
+.pref-select:hover{border-color:var(--border);background:var(--hover)}
+.pref-select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@supports (appearance:base-select) and selector(::picker(select)){
+ .pref-select,.pref-select::picker(select){appearance:base-select}
+ .pref-select{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .pref-select>button{display:contents}
+ .pref-select selectedcontent,.pref-select option{display:flex;align-items:center;gap:9px;white-space:nowrap}
+ .pref-select svg{width:16px;height:16px;color:var(--secondary)}
+ .pref-select::picker-icon{
+  content:"";width:7px;height:7px;margin:-3px 3px 0 auto;border:solid var(--muted);
+  border-width:0 1.6px 1.6px 0;transform:rotate(45deg);transition:transform .15s;
+ }
+ .pref-select:open::picker-icon{transform:translateY(3px) rotate(225deg);border-color:var(--blue)}
+ select.pref-select:open{
+  background:var(--panel);border-color:var(--blue);outline:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 13%,transparent);
+ }
+ .pref-select::picker(select){
+  margin-block:5px;padding:5px;border:1px solid var(--border);border-radius:13px;
+  color:var(--ink);background:light-dark(#fff,#272f3d);scrollbar-width:thin;
+  box-shadow:0 10px 28px light-dark(#162c551c,#0005),0 2px 6px light-dark(#162c550a,#0002);
+ }
+ .pref-select option{
+  padding:0 10px;min-height:34px;border-radius:8px;cursor:pointer;
+  font-size:13px;color:var(--ink);background:transparent;
+ }
+ .pref-select option+option{margin-top:2px}
+ .pref-select option::checkmark{content:none}
+ .pref-select option:checked{background:var(--pale);color:var(--blue);font-weight:600}
+ .pref-select option:checked::after{
+  content:"";width:6px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;
+  margin:-3px 4px 0 auto;transform:rotate(45deg);
+ }
+ .pref-select option:checked svg,.pref-select:open selectedcontent svg{color:var(--blue)}
+ .pref-select option:not(:checked):is(:hover,:focus-visible){background:var(--hover)}
+ .pref-select option:focus-visible{outline:1px solid var(--blue);outline-offset:-1px}
+}
+@media(prefers-reduced-motion:reduce){
+ select.pref-select,.pref-select::picker-icon{transition:none}
+}
+@media(forced-colors:active){
+ .pref-select:open,.pref-select option:checked{outline:2px solid Highlight;outline-offset:-2px}
+}
