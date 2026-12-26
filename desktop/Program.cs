@@ -154,7 +154,7 @@ internal class MainWindow:Form {
     object SetProfile(JsonNode info){
         if(auth.User==""||auth.User!=info.Str("uk"))throw new Problem("账号不一致，请重新登录",20040);
         queue=new WorkQueue(Path.Combine(home,"tasks",auth.User),api){DirectDownload=prefs.BypassProxy,CdnFamily=prefs.CdnFamily};
-        return profile=new{loggedIn=true,nickname=info.Str("netdisk_name",info.Str("baidu_name","百度用户")),
+        return profile=new{loggedIn=true,skippedRecords=queue.SkippedRecords,nickname=info.Str("netdisk_name",info.Str("baidu_name","百度用户")),
             memberLabel=info.Num("vip_type") switch{2=>"超级会员 SVIP",1=>"会员 VIP",_=>"普通用户"}};
     }
     string? PickFolder(string title,string initial=""){
@@ -263,6 +263,7 @@ internal class MainWindow:Form {
             case "fs.move":case "fs.copy":case "fs.remove":
                 await api.Manage(m=="fs.remove"?"delete":m[3..],p.Arr("fids").Select(x=>x!.ToString()).ToArray(),p.Str("toFid"),"",ct);return null;
             case "upload":
+                q.EnsureCanAdd();
                 string[] picks;
                 if(p["folder"]!.GetValue<bool>()){
                     var src=PickFolder("选择上传文件夹");if(src==null)return false;picks=[src];
@@ -273,6 +274,7 @@ internal class MainWindow:Form {
                 foreach(var src in picks)await new Files(api).Upload(src,path,jobs,ct);
                 q.Add(jobs);return true;
             case "download":
+                q.EnsureCanAdd();
                 foreach(var item in p.Arr("items")){
                     var f=item!.Deserialize<Entry>(Vault.Json)!;
                     await new Files(api).Download(f,prefs.DownloadDir,prefs.DownloadSegments,jobs,ct);

@@ -45,6 +45,9 @@ window.DrivePreview=(()=>{
   const prev=button('上一个文件',()=>show(at-1),'left'),next=button('下一个文件',()=>show(at+1),'right');
   nav.append(prev,index,next);nav.hidden=files.length<2;
   const save=button('下载当前文件',()=>{
+   // A detached dialog can still receive a queued click after close or reopen.
+   if(current!==panel||save.disabled)return;
+   save.disabled=true;
    const f=files[at];close();download([f]).catch(fail);
   },'down','下载');
   save.classList.add('pv-save');

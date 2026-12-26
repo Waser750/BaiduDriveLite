@@ -140,6 +140,7 @@ async function enter(a){
  loginId++;identity(a);
  prefs=await call('prefs');applyTheme(prefs.theme);$('login').hidden=true;$('shell').hidden=false;
  capacity();navigate('files');sync();
+ if(a.skippedRecords)toast('有 '+a.skippedRecords+' 条传输记录无法读取，已保留原文件。请查看传输记录。');
 }
 
 function signIn(msg=''){
@@ -404,6 +405,7 @@ async function download(items){
 const stateNames={running:'传输中',pending:'排队中',paused:'已暂停',error:'失败',done:'已完成',canceled:'已取消',succeeded:'已存入网盘',failed:'离线失败',queued:'云端排队中'};
 function transferBar(){
  $('tools').replaceChildren();
+ if(account?.skippedRecords)$('tools').append(el('span','danger','未载入 '+account.skippedRecords+' 条记录，原文件已保留'));
  for(const [key,title] of Object.entries({all:'全部',download:'下载',upload:'上传'}))
   $('tools').append(btn(title,()=>{filter=key;transferBar();renderJobs()},filter===key?'soft':''));
  $('tools').append(el('span','spacer'),btn('下载目录',()=>call('openDir'),'','files'));

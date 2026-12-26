@@ -30,15 +30,20 @@ internal static class Vault {
         try{return JsonSerializer.Deserialize<T>(raw,Json) ?? throw new Problem("本地记录为空");}
         finally {CryptographicOperations.ZeroMemory(raw);}
     }
-    public static void Save<T>(string path,T data){
+    public static void Save<T>(string path,T data,bool createOnly=false){
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var raw=JsonSerializer.SerializeToUtf8Bytes(data,Json);
+        bool created=false;
         try{
             byte[] bin=ProtectedData.Protect(raw,null,DataProtectionScope.CurrentUser);
-            using(var f=new FileStream(path+".new",FileMode.Create,FileAccess.Write,FileShare.None)){
+            using(var f=new FileStream(path+".new",createOnly?FileMode.CreateNew:FileMode.Create,FileAccess.Write,FileShare.None)){
+                created=true;
                 f.Write(bin); f.Flush(true);
             }
-            File.Move(path+".new",path,true);
+            File.Move(path+".new",path,!createOnly);
+        } catch {
+            if(createOnly&&created)File.Delete(path+".new");
+            throw;
         } finally {CryptographicOperations.ZeroMemory(raw);}
     }
     public static void Forget(string path){File.Delete(path);File.Delete(path+".new");}
