@@ -26,6 +26,27 @@ Windows 上的轻量网盘客户端，支持文件管理、文件夹上传下载
 3. 在客户端登录页输入自己的 AppKey 和 SecretKey，点击「在 Chrome 中授权」。只在本机填写密钥，不要粘贴到 Issue、聊天或代码里。
 4. 在百度授权页核对账号、域名和应用名称。需要管理根目录及其他目录时选择「全盘授权」。确认后等待客户端显示文件列表。授权期间本机会监听 18962 端口，若端口被占用，请先检查是否已有授权窗口。
 
+## 网盘文件预览
+
+在「我的文件」或搜索结果里点击文件名，或勾选单个文件后点「预览」。用右上角箭头切换当前页的文件，Esc 关闭。需要保存原件时点击「下载」。预览不会新建下载任务，仍会消耗网络流量。
+
+<img src="docs/preview.png" width="820" alt="客户端内的中文 PDF 预览，示例文件。">
+
+| 类型 | 可以查看的内容 |
+| --- | --- |
+| 图片 | JPEG、PNG、GIF、WebP、AVIF、BMP、ICO、SVG 等，可缩放和旋转。另支持部分 TIFF 首图、TGA、8 位 PSD 合成图。 |
+| 音视频 | MP4、WebM、MP3、M4A、WAV、FLAC、OGG 等可拖动进度条。实际播放取决于系统和 WebView2 支持的容器及编码，不进行云端转码。 |
+| PDF | 分段读取，支持翻页、页码跳转、缩放和旋转。使用左右方向键翻页。加密 PDF 请下载后打开。 |
+| 办公文件 | DOCX、XLSX、PPTX、ODT、ODS、ODP 和部分 DOC、XLS、PPT。提取正文、表格或幻灯片文字，可能省略图片、样式和批注。数值按原始值显示，不计算公式，不运行宏。 |
+| 电子书和漫画 | EPUB 按章节阅读，CBZ 按图片翻页。 |
+| 文本、代码、字幕 | 支持 UTF-8、GB18030、Big5、UTF-16 等编码。Markdown 提供简易排版，JSON 可格式化，CSV 和 TSV 可切换表格和原文。HTML 和脚本以原文显示。 |
+| 压缩包 | ZIP、JAR、APK 等 ZIP 类文件及 TAR、TGZ、RAR 4/5 可查看目录。普通 GZ 仅显示首个成员信息。加密目录、分卷和部分压缩方法不支持。 |
+| 字体及其他 | TTF、OTF、WOFF、WOFF2 可输入样张并调节字号。无法识别的二进制文件显示开头的十六进制数据。 |
+
+使用最新版 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。客户端从网盘按需读取原文件，在本机解析，不会把文件提交给第三方预览服务。部分格式需读取整个文件。视频跳转、文档翻页和重试可能重新请求数据。关闭窗口或切换文件后旧预览会失效。
+
+为控制资源用量，文本最多读取前 2 MiB，图片与旧 Office 文件最多 32 MiB，字体最多 16 MiB，PDF 最多 512 MiB。TIFF、TGA、PSD 另限 1200 万像素。现代 Office 和电子书单个解压部件最多 8 MiB。超长表格和大型压缩目录可能只显示一部分。复杂排版、缺少字体或特殊编码可能影响显示，请保留原件。
+
 ## 转存与下载
 
 「我的文件」中点「链接转存」，粘贴百度分享链接或带提取码的分享文字。第一次保存时点击「网页登录」，在独立窗口登录同一个账号，点「返回纯净版并刷新」。预览、勾选需要的项目并确认目标目录，可选转存后自动下载。
@@ -50,8 +71,10 @@ Windows 上的轻量网盘客户端，支持文件管理、文件夹上传下载
 node tests/share_mock.js
 ```
 
-输出目录为 `BaiduDriveLite-0.1.7`。离线测试使用模拟服务和本地生成的样本，无需输入网盘凭据。
+输出目录为 `BaiduDriveLite-0.2.0`。离线测试使用模拟服务和本地生成的样本，无需输入网盘凭据。
 
 ## 许可
 
 应用按 [AGPL-3.0-only](LICENSE) 发布。文件管理和传输界面改编自 [Quark Drive Lite](https://github.com/xiaodianshiuwu/quark-drive-lite)。本修改版增加百度开放平台授权、独立转存登录、百度传输和选路实现。参见[版权及改动说明](desktop/NOTICE.txt)和 [WebView2 许可与声明](licenses)。
+
+预览使用 [Mozilla PDF.js 6.5.438](https://www.npmjs.com/package/pdfjs-dist/v/6.5.438)（Apache-2.0）。本地 UI 目录的 pdf.js 和 pdf.worker.js 来自该发行包的 build/*.min.mjs，pdfmaps.js 将 cmaps 和 standard_fonts 中的二进制资源按文件名封装为 Base64。相关授权见 [PDF.js](licenses/PDFjs-LICENSE.txt)、[Adobe CMaps](licenses/Adobe-CMaps-LICENSE.txt)、[Foxit](licenses/Foxit-LICENSE.txt) 和 [Liberation](licenses/Liberation-LICENSE.txt)。

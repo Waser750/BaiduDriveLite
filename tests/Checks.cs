@@ -39,6 +39,7 @@ class Checks {
     static string FileAt(string name)=>Path.Combine(Root,name);
     static string Hash(string path){using var f=File.OpenRead(path);return Convert.ToHexString(SHA256.HashData(f));}
     static async Task Local(){
+        await PreviewChecks.Run();
         await ShareChecks.Run();
         Require(CdnRoute.Eligible("yqall01.baidupcs.com")&&!CdnRoute.Eligible("baidupcs.com")&&
             !CdnRoute.Eligible("x.baidupcs.com.other.org")&&!CdnRoute.Eligible("x.y.baidupcs.com")&&

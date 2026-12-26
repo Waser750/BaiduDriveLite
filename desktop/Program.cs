@@ -26,6 +26,7 @@ internal class MainWindow:Form {
     readonly Pan api;
     WorkQueue? queue;
     ShareSession? shares;
+    Preview? preview;
     object? profile;
     bool exiting,ready,loginBusy;
     Task<string>? logoutTask;
@@ -73,12 +74,40 @@ internal class MainWindow:Form {
                 settings.IsStatusBarEnabled=false;settings.AreHostObjectsAllowed=false;
                 core.NewWindowRequested+=(_,e)=>e.Handled=true;
                 core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
-                core.NavigationStarting+=(_,e)=>e.Cancel=e.Uri!=Origin+"index.html";
+                core.NavigationStarting+=(_,e)=>{
+                    e.Cancel=e.Uri!=Origin+"index.html";
+                    if(!e.Cancel)ClosePreview();
+                };
                 core.DownloadStarting+=(_,e)=>e.Cancel=true;
                 core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
-                core.WebResourceRequested+=(_,e)=>{
+                core.WebResourceRequested+=async (_,e)=>{
                     string name=e.Request.Uri.StartsWith(Origin,StringComparison.Ordinal)?e.Request.Uri[Origin.Length..]:"";
-                    string type=name switch{"index.html"=>"text/html","app.css"=>"text/css","app.js" or "share.js"=>"text/javascript","logo.png"=>"image/png",_=>""};
+                    if(name.StartsWith(Preview.Prefix,StringComparison.Ordinal)){
+                        var pending=e.GetDeferral();
+                        try{
+                            var active=preview;
+                            var headers=e.Request.Headers;
+                            var range=headers.Contains("Range")?headers.GetHeader("Range"):null;
+                            Preview.Response reply;
+                            try{
+                                reply=active==null?new(404,"Not Found",""):
+                                    await active.Media(name[Preview.Prefix.Length..],e.Request.Method,range);
+                            }catch(OperationCanceledException){reply=new(408,"Request Timeout","");}
+                            catch(Exception){reply=new(502,"Bad Gateway","");}
+                            if(active!=preview||exiting)reply=new(410,"Gone","");
+                            e.Response=env.CreateWebResourceResponse(reply.Bytes==null?null:new MemoryStream(reply.Bytes,false),
+                                reply.Status,reply.Reason,reply.Headers+"Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'\r\n");
+                        }catch(Exception ex)when(exiting||ex is COMException or InvalidOperationException){}
+                        finally{try{pending.Complete();}catch(Exception ex)when(exiting||ex is COMException or InvalidOperationException){}}
+                        return;
+                    }
+                    string type=name switch{
+                        "index.html"=>"text/html","app.css" or "preview.css"=>"text/css",
+                        "app.js" or "share.js" or "preview.js" or "documents.js" or
+                        "formats.js" or "legacy.js" or "pdf.js" or "pdf.worker.js" or
+                        "pdf.mjs" or "pdf.worker.mjs" or "pdfmaps.js"=>"text/javascript",
+                        "logo.png"=>"image/png",_=>""
+                    };
                     var stream=type==""?null:Assembly.GetExecutingAssembly().GetManifestResourceStream("BaiduDriveLite.ui."+name);
                     if(name=="index.html"&&stream!=null){
                         using var reader=new StreamReader(stream);
@@ -86,7 +115,10 @@ internal class MainWindow:Form {
                         stream=new MemoryStream(Encoding.UTF8.GetBytes(html));
                     }
                     e.Response=env.CreateWebResourceResponse(stream,stream==null?404:200,stream==null?"Not Found":"OK",
-                        "Content-Type: "+type+"\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'\r\n");
+                        "Content-Type: "+type+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n"+
+                        "Content-Security-Policy: default-src 'none'; img-src 'self' blob: data:; media-src 'self' blob:; "+
+                        "worker-src 'self' blob:; font-src 'self' blob: data:; connect-src 'self' blob:; "+
+                        "script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'\r\n");
                 };
                 core.WebMessageReceived+=Message;
                 core.Navigate(Origin+"index.html");
@@ -96,7 +128,7 @@ internal class MainWindow:Form {
             if(ready)return;
             e.Cancel=true;
             if(exiting)return;
-            exiting=true;Enabled=false;Text="正在保存传输进度…";life.Cancel();shares?.Dispose();shares=null;
+            exiting=true;Enabled=false;Text="正在保存传输进度…";life.Cancel();ClosePreview();shares?.Dispose();shares=null;
             try{
                 if(logoutTask!=null){
                     string warning=await logoutTask;
@@ -129,7 +161,13 @@ internal class MainWindow:Form {
         using var dlg=new FolderBrowserDialog{Description=title,UseDescriptionForTitle=true,InitialDirectory=initial};
         return dlg.ShowDialog(this)==DialogResult.OK?dlg.SelectedPath:null;
     }
+    void ClosePreview(){
+        var previous=preview;
+        preview=null;
+        previous?.Dispose();
+    }
     async Task<string> SignOut(){
+        ClosePreview();
         shares?.Dispose();shares=null;
         var previous=queue;queue=null;profile=null;
         string warning="";
@@ -145,6 +183,7 @@ internal class MainWindow:Form {
             return null;
         }
         if(m=="auth.verify"){
+            ClosePreview();
             if(!auth.Load())return new{loggedIn=false};
             return SetProfile(await Pan.Info(await auth.Token(ct),ct));
         }
@@ -152,6 +191,7 @@ internal class MainWindow:Form {
             if(loginBusy)throw new Problem("请先完成浏览器授权");
             loginBusy=true;
             try{
+                ClosePreview();
                 shares?.Dispose();shares=null;
                 if(queue!=null){await queue.Stop();queue=null;profile=null;}
                 return SetProfile(await auth.Connect(p.Str("key").Trim(),p.Str("secret").Trim(),ct));
@@ -174,6 +214,21 @@ internal class MainWindow:Form {
         var path=p.Str("pdirFid","/");
         var jobs=new List<Job>();
         switch(m){
+            case "previewOpen":
+                if(loginBusy||auth.User=="")throw new Problem("请先完成登录");
+                var file=p["file"]?.Deserialize<Entry>(Vault.Json)??throw new Problem("请选择文件");
+                ClosePreview();
+                preview=new Preview(api,file,prefs);
+                return new{preview.Token,url=Origin+Preview.Prefix+preview.Token,preview.Size};
+            case "previewRead":
+                var active=preview;
+                if(active==null||active.Token!=p.Str("token"))throw new Problem("预览已关闭");
+                var bytes=await active.Read(p.Num("offset",-1),p.Num("length",-1));
+                if(active!=preview)throw new Problem("预览已关闭");
+                return Convert.ToBase64String(bytes);
+            case "previewClose":
+                if(preview!=null&&preview.Token==p.Str("token"))ClosePreview();
+                return null;
             case "auth.status":return profile;
             case "auth.quota":
                 var cap=await api.Call("https://pan.baidu.com/api/quota","",new(){{"checkfree","1"},{"checkexpire","1"}},ct);
@@ -190,6 +245,7 @@ internal class MainWindow:Form {
                 Directory.CreateDirectory(folder);
                 var next=new Prefs(folder,segments,family==0&&p["directDownload"]?.GetValue<bool>()==true,(int)family,Prefs.NormalizeTheme(p.Str("theme",prefs.Theme)));
                 Vault.Save(PrefPath,next);
+                if(next.BypassProxy!=prefs.BypassProxy||next.CdnFamily!=prefs.CdnFamily)ClosePreview();
                 if(next.BypassProxy!=prefs.BypassProxy){shares?.Dispose();shares=null;}
                 Pan.SmartDirect=next.BypassProxy;
                 q.DirectDownload=next.BypassProxy;q.CdnFamily=next.CdnFamily;return prefs=next;

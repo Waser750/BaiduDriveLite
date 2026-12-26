@@ -1,4 +1,4 @@
-Baidu Drive Lite 0.1.7 | Windows x64
+Baidu Drive Lite 0.2.0 | Windows x64
 默认八路智能选路，比较可用的网卡 IPv6、IPv4、系统解析和系统代理。必要时使用阿里 DNS 查询下载域名。直连可能绕过代理或 TUN。
 文件管理与传输使用百度开放平台。分享转存按账号保存独立的网页会话，主动退出账号会清除该账号的转存登录。会话有效期由百度决定。
 独立的个人网盘客户端，非百度官方产品。使用百度网盘开放平台授权。
@@ -9,6 +9,8 @@ Copyright © 2026 xiaodianshiuwu 及项目贡献者。
 2026-12-21 改动包括百度登录、设置、导航、文件操作和传输管理。
 Microsoft Edge WebView2 SDK 及运行时组件保留其各自许可，详见 WebView2-LICENSE.txt 与 WebView2-NOTICE.txt。
 
-2026-12-23 发布副本保留原项目版权及 AGPL-3.0-only。源码与构建说明见 https://github.com/Waser750/BaiduDriveLite/tree/v0.1.7
+2026-12-26 发布副本保留原项目版权及 AGPL-3.0-only。源码与构建说明见 https://github.com/Waser750/BaiduDriveLite/tree/v0.2.0
 
 2026-12-23 更新设置页下拉菜单，适配浅色与深色主题，保留原生键盘操作。
+
+2026-12-26 增加网盘内文件预览、分段读取和本地渲染。PDF.js 6.5.438 来自 Mozilla（Apache-2.0），CMaps 和标准字体保留各自授权。详见 licenses/ 和 README.md。

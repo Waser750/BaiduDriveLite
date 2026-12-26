@@ -143,6 +143,7 @@ async function enter(a){
 }
 
 function signIn(msg=''){
+ DrivePreview.close();
  loginId++;request++;jobs=[];account=null;trail=[home];locked=false;closeBox();
  $('login').hidden=false;$('shell').hidden=true;
  for(const id of ['quota','nickname','tier','avatar','list','crumbs','tools','foot'])$(id).replaceChildren();
@@ -253,6 +254,7 @@ function tools(){
  }
  toolbar.append(btn('已选 '+num,()=>all(false),'','close','取消选择'));
 
+ if(num===1&&!items[0].dir)toolbar.append(btn('预览',()=>DrivePreview.open(items[0],rows),'soft'));
  toolbar.append(btn('下载',()=>download(items),'primary','down'),btn('移动',()=>destination(items,false)),btn('复制',()=>destination(items,true)));
  if(num===1)toolbar.append(btn('重命名',()=>naming(items[0])));
  toolbar.append(btn('删除',()=>confirmOp('删除',num===1?'确定将「'+items[0].name+'」删除？':'确定将选中的 '+num+' 项删除？','删除',()=>mutate('fs.remove',{fids:items.map(x=>x.fid)}),true),'danger','trash'));
@@ -270,7 +272,8 @@ function fileRows(data){
   const toggle=()=>{pick(i,!chosen.has(i));tools()};
   const check=checkbox(f.name,toggle);
   r.onclick=toggle;
-  const name=btn('',()=>f.dir?folder(keyword?fullTrail(f):[...trail,f]):toggle(),'name','',f.name);
+  const open=()=>f.dir?folder(keyword?fullTrail(f):[...trail,f]):DrivePreview.open(f,rows);
+  const name=btn('',open,'name','',f.dir?f.name:'预览 · '+f.name);
   name.append(fileIcon(f),el('span','cut',f.name));
   r.append(check,name,el('span','sub',f.dir?'—':bytes(f.size)),el('span','sub',date(f.updatedAt)));
   r.append(btn('',()=>download([f]),'quick','down','下载到 '+prefs.downloadDir));
@@ -472,7 +475,7 @@ async function sync(){
   const data=await call('tasks');if(id!==loginId)return;
   estimateDownloads(data);
   if(data.some(t=>t.status==='done'&&t.kind==='upload'&&jobs.some(old=>old.id===t.id&&old.status!=='done'))){
-   capacity();if(view==='files'&&!chosen.size&&!$('box').open)refresh();
+   capacity();if(view==='files'&&!chosen.size&&!DrivePreview.active&&!$('box').open)refresh();
   }
   const changed=JSON.stringify(jobs)!==JSON.stringify(data);jobs=data;
   if(changed&&view==='transfers')renderJobs();
@@ -492,6 +495,11 @@ $('box').oncancel=e=>{e.preventDefault();dismiss()};
 $('query').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){keyword=e.target.value.trim();page=1;refresh()}};
 $('query').oninput=e=>{if(!e.target.value&&keyword){keyword='';page=1;refresh()}};
 document.addEventListener('keydown',e=>{
+ if(DrivePreview.active){if(e.key==='F5')e.preventDefault();return}
+ if(view==='files'&&e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&chosen.size===1&&!$('box').open&&!e.target.closest('button,input,textarea,select')){
+  const file=rows[[...chosen][0]];
+  if(file&&!file.dir){e.preventDefault();DrivePreview.open(file,rows);return}
+ }
  if(e.key==='F5'){e.preventDefault();if(account&&!$('box').open)refresh()}
  if(!account||$('box').open||e.target.tagName==='INPUT')return;
  if(e.ctrlKey&&e.key==='f'&&view==='files'){e.preventDefault();$('query').focus()}

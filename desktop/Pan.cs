@@ -102,7 +102,7 @@ internal class Pan(Auth auth){
         if(r.Num("taskid")>0)throw new Problem("百度正在异步处理，请稍后刷新确认");
     }
     static bool Trusted(Uri u)=>u.Scheme=="https"&&u.IsDefaultPort&&u.UserInfo==""&&new[]{".baidu.com",".baidupcs.com",".bdpcs.com",".bcebos.com"}.Any(x=>u.IdnHost.EndsWith(x,StringComparison.OrdinalIgnoreCase));
-    public async Task<(JsonNode Data,string Link)> Meta(string id,CancellationToken ct){
+    public virtual async Task<(JsonNode Data,string Link)> Meta(string id,CancellationToken ct){
         if(!ulong.TryParse(id,out _))throw new Problem("文件编号无效");
         var doc=await Call("multimedia","filemetas",new(){{"dlink","1"},{"fsids","["+id+"]"}},ct);
         var n=doc.Arr("list").SingleOrDefault()??throw new Problem("找不到文件，请刷新");
